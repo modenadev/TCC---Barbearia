@@ -10,13 +10,20 @@ import com.example.tccbarbearia.barberia.repository.HorarioTrabalhoRepository;
 import com.example.tccbarbearia.barberia.repository.UsuarioRepository;
 import com.example.tccbarbearia.barberia.repository.NotificacaoRepository;
 
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 @Service
 public class AgendamentoService {
@@ -30,7 +37,6 @@ public class AgendamentoService {
     private final WhatsAppService whatsAppService;
     private final NotificacaoRepository notificacaoRepository;
 
-    // Construtor corrigido: adicionado NotificacaoRepository na inicialização
     public AgendamentoService(
             AgendamentoRepository agendamentoRepository,
             ClienteService clienteService,
@@ -59,19 +65,57 @@ public class AgendamentoService {
                 .orElseThrow(() -> new BusinessException("Agendamento não encontrado"));
     }
 
+    @Autowired
+    private PasswordEncoder passwordEncoder; 
+
     public Agendamento criar(AgendamentoRequest request) {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        Usuario usuarioLogado = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new BusinessException("Usuário não encontrado"));
+        org.springframework.security.core.Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Cliente clienteParaAgendar = null;
+        boolean novoCadastro = false;
+        String senhaProvisoria = "";
 
-        Cliente clienteParaAgendar;
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            String email = auth.getName();
+            Usuario usuarioLogado = usuarioRepository.findByEmail(email)
+                    .orElseThrow(() -> new BusinessException("Usuário não encontrado"));
 
-        if (usuarioLogado.getPerfil() == Perfil.ADMIN) {
-            clienteParaAgendar = clienteService.buscarPorId(request.getClienteId());
+            if (usuarioLogado.getPerfil() == Perfil.ADMIN) {
+                clienteParaAgendar = clienteService.buscarPorId(request.getClienteId());
+            } else {
+                clienteParaAgendar = clienteRepository.findByUsuario(usuarioLogado)
+                        .orElseThrow(() -> new BusinessException("Cliente não encontrado"));
+            }
         } else {
-            clienteParaAgendar = clienteRepository.findByUsuario(usuarioLogado)
-                    .orElseThrow(() -> new BusinessException("Cliente não encontrado"));
+            if (request.getEmailCliente() == null || request.getNomeCliente() == null) {
+                throw new BusinessException("Preencha seus dados de contato para agendar.");
+            }
+
+            Optional<Usuario> usuarioExistente = usuarioRepository.findByEmail(request.getEmailCliente());
+
+            if (usuarioExistente.isPresent()) {
+                throw new BusinessException("Este e-mail já possui cadastro. Faça login para continuar.");
+            }
+
+            senhaProvisoria = String.format("%06d", new Random().nextInt(999999));
+
+            Usuario novoUsuario = new Usuario();
+            novoUsuario.setNome(request.getNomeCliente());
+            novoUsuario.setEmail(request.getEmailCliente());
+            novoUsuario.setTelefone(request.getTelefoneCliente());
+            novoUsuario.setSenha(passwordEncoder.encode(senhaProvisoria));
+            novoUsuario.setPerfil(Perfil.CLIENTE);
+            novoUsuario.setAceitouTermos(true);
+            usuarioRepository.save(novoUsuario);
+
+            clienteParaAgendar = new Cliente();
+            clienteParaAgendar.setNome(request.getNomeCliente());
+            clienteParaAgendar.setEmail(request.getEmailCliente());
+            clienteParaAgendar.setTelefone(request.getTelefoneCliente());
+            clienteParaAgendar.setUsuario(novoUsuario);
+            clienteParaAgendar = clienteRepository.save(clienteParaAgendar);
+
+            novoCadastro = true;
         }
 
         Servico servico = servicoService.buscarPorId(request.getServicoId());
@@ -88,7 +132,6 @@ public class AgendamentoService {
                 .dataHoraInicio(inicio)
                 .dataHoraFim(fim)
                 .status(StatusAgendamento.AGENDADO)
-                .observacoes(request.getObservacoes())
                 .build();
 
         Agendamento agendamentoSalvo = agendamentoRepository.save(agendamento);
@@ -110,20 +153,28 @@ public class AgendamentoService {
         } catch (Exception e) {
             System.err.println("Erro ao gerar notificação do agendamento: " + e.getMessage());
         }
-        String mensagem = "💈 RD Barbearia\n\n" +
+        String mensagem = "💈 *RD Barbearia*\n\n" +
                 "Olá " + clienteParaAgendar.getNome() + "!\n\n" +
                 "Seu agendamento foi confirmado ✅\n\n" +
-                "📅 Data: " + agendamentoSalvo.getDataHoraInicio().toLocalDate() + "\n" +
-                "⏰ Horário: " + agendamentoSalvo.getDataHoraInicio().toLocalTime() + "\n" +
-                "✂️ Serviço: " + servico.getNome() + "\n\n" +
-                "Esperamos você! 🔥";
+                "📅 Data: " + agendamentoSalvo.getDataHoraInicio().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + "\n" +
+                "⏰ Horário: " + agendamentoSalvo.getDataHoraInicio().format(DateTimeFormatter.ofPattern("HH:mm")) + "\n"
+                +
+                "✂️ Serviço: " + servico.getNome() + "\n";
 
-        whatsAppService.enviarMensagem(
-                clienteParaAgendar.getTelefone(),
-                mensagem);
+        if (novoCadastro) {
+            mensagem += "\n✨ *Sua conta foi criada automaticamente!*\n" +
+                    "Use seu e-mail e a senha provisória abaixo para fazer login e gerenciar seus horários:\n" +
+                    "🔑 Senha: *" + senhaProvisoria + "*\n";
+        }
+
+        mensagem += "\nEsperamos você! 🔥";
+
+        whatsAppService.enviarMensagem(clienteParaAgendar.getTelefone(), mensagem);
 
         return agendamentoSalvo;
     }
+
 
     public Agendamento atualizarStatus(Long id, StatusAgendamento status) {
         Agendamento agendamento = buscarPorId(id);
@@ -158,7 +209,7 @@ public class AgendamentoService {
 
                 if (inicioSlot.isBefore(agora)) {
                     atual = atual.plusMinutes(60);
-                    continue; 
+                    continue;
                 }
 
                 boolean ocupado = agendamentosDia.stream()
@@ -255,4 +306,34 @@ public class AgendamentoService {
 
         return agendamentoSalvo;
     }
+
+    /*
+     * UPDATE agendamentos SET data_hora_inicio = '2026-06-15 19:51:00' WHERE id =
+     * 1; comando pra testar
+     */
+    @Scheduled(cron = "0 * * * * *")
+    public void dispararLembretesDeUmaHora() {
+
+        LocalDateTime daquiUmaHora = LocalDateTime.now().plusHours(1).truncatedTo(ChronoUnit.MINUTES);
+
+        List<Agendamento> agendamentos = agendamentoRepository.findByStatusAndDataHoraInicio(
+                StatusAgendamento.AGENDADO, daquiUmaHora);
+
+        for (Agendamento agendamento : agendamentos) {
+            String mensagem = "⏳ *Lembrete de Agendamento!*\n\n" +
+                    "Olá " + agendamento.getCliente().getNome() + "!\n\n" +
+                    "Falta apenas *1 hora* para o seu horário na RD Barbearia.\n\n" +
+                    "✂️ Serviço: " + agendamento.getServico().getNome() + "\n" +
+                    "⏰ Horário: " + agendamento.getDataHoraInicio().toLocalTime() + "\n\n" +
+                    "Nos vemos em breve! 🔥";
+
+            try {
+                whatsAppService.enviarMensagem(agendamento.getCliente().getTelefone(), mensagem);
+                System.out.println("Lembrete enviado para: " + agendamento.getCliente().getNome());
+            } catch (Exception e) {
+                System.err.println("Erro ao enviar lembrete automático: " + e.getMessage());
+            }
+        }
+    }
+
 }

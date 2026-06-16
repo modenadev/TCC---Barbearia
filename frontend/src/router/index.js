@@ -36,14 +36,14 @@ const routes = [
         path: '/servicos',
         name: 'servicos',
         component: () => import('../pages/ServicosView.vue'),
-        meta: { requiresAuth: true }
+        meta: { requiresAuth: false }
     },
 
     {
         path: '/agendamento',
         name: 'agendamento',
         component: () => import('../pages/AgendamentoView.vue'),
-        meta: { requiresAuth: true }
+        meta: { requiresAuth: false }
     },
 
     {

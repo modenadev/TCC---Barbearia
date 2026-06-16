@@ -107,6 +107,7 @@ public class AuthService {
                                         .nome("Administrador")
                                         .email(emailAdmin)
                                         .senha(passwordEncoder.encode("123456"))
+                                        .aceitouTermos(true)
                                         .telefone("00000000000")
                                         .perfil(Perfil.ADMIN)
                                         .build();

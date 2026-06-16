@@ -56,7 +56,7 @@
               <div v-else class="dropdown-empty">
                 <p>Nenhuma nova atualização.</p>
               </div>
-              <span class="close" @click="abaNotificacoesAberta = false">❌</span>
+              <span class="close" @click="abaNotificacoesAberta = false">X</span>
               <span class="dropdown-footer">Atualizado em {{ new Date().toLocaleTimeString() }}</span>
             </div>
          

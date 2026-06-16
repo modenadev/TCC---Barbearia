@@ -20,7 +20,8 @@
 
           <div class="field">
             <label>Telefone</label>
-            <input v-model="telefone" type="tel" class="input" required />
+            <input v-model="telefone" type="tel" class="input"/>
+           
           </div>
 
           <div class="field">

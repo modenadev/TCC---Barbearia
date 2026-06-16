@@ -26,7 +26,7 @@ public class WhatsAppService {
         headers.set("apikey", "SUA_KEY");
 
         Map<String, Object> body = new HashMap<>();
-        body.put("number", "5519997305610"); 
+        body.put("number", telefone); 
         body.put("text", mensagem);
        
 

@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @Setter
 public class AgendamentoRequest {
 
-    @NotNull
+
     private Long clienteId;
 
     @NotNull
@@ -21,5 +21,9 @@ public class AgendamentoRequest {
     @Future
     private LocalDateTime dataHoraInicio;
 
-    private String observacoes;
+    private String nomeCliente;
+
+    private String emailCliente;
+    
+    private String telefoneCliente;
 }

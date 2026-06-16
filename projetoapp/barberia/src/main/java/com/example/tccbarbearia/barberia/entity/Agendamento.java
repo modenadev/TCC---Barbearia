@@ -36,6 +36,5 @@ public class Agendamento {
     @Column(nullable = false, length = 20)
     private StatusAgendamento status;
 
-    @Column(length = 255)
-    private String observacoes;
+   
 }

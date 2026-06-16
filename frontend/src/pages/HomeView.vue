@@ -79,47 +79,7 @@
     </div>
   </section>
 
-  <section class="contact-section">
-    <div class="container">
-      <div class="contact-card">
-
-        <div class="contact-form-side">
-          <span class="contact-badge">FALE CONOSCO</span>
-
-          <h2 class="contact-title">
-            Entre em contato
-          </h2>
-
-          <p class="contact-text">
-            Tire dúvidas, envie sugestões ou agende seu horário com nossa equipe.
-          </p>
-
-          <form class="contact-form">
-            <div class="contact-row">
-              <input type="text" placeholder="Seu nome" class="contact-input" />
-              <input type="text" placeholder="Celular" class="contact-input" />
-            </div>
-
-            <input type="email" placeholder="Seu email" class="contact-input full" />
-
-            <input type="text" placeholder="Assunto" class="contact-input full" />
-
-            <textarea placeholder="Digite sua mensagem..." class="contact-textarea"></textarea>
-
-            <button class="contact-btn">
-              Enviar mensagem
-            </button>
-          </form>
-        </div>
-
-        <div class="contact-image-side">
-          <img src="https://images.unsplash.com/photo-1517832606299-7ae9b720a186?auto=format&fit=crop&w=1200&q=80"
-            alt="Barbearia" />
-        </div>
-
-      </div>
-    </div>
-  </section>
+  
 
   <section class="location-section">
     <div class="container">

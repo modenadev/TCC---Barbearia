@@ -14,7 +14,9 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     List<Agendamento> findByStatusInAndDataHoraInicioLessThanAndDataHoraFimGreaterThan(
             List<StatusAgendamento> status,
             LocalDateTime fimNovo,
-            LocalDateTime inicioNovo
-    );
+            LocalDateTime inicioNovo);
+
     List<Agendamento> findByClienteId(Long clienteId);
+
+    List<Agendamento> findByStatusAndDataHoraInicio(StatusAgendamento status, LocalDateTime dataHoraInicio);
 }

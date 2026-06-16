@@ -79,20 +79,25 @@
         </div>
 
         <form v-if="horarioSelecionado" @submit.prevent="agendar" class="mini-form">
+          
           <div class="field">
-            <label>Nome</label>
-            <input v-model="nome" class="input custom-input" required />
+            <label>Nome Completo</label>
+            <input v-model="nome" class="input custom-input" required :disabled="usuarioLogado" />
           </div>
 
           <div class="field">
-            <label>Telefone</label>
-            <input v-model="telefone" class="input custom-input" required />
+            <label>Telefone (WhatsApp)</label>
+            <input v-model="telefone" class="input custom-input" required :disabled="usuarioLogado" />
           </div>
 
           <div class="field">
             <label>E-mail</label>
-            <input v-model="email" class="input custom-input" />
+            <input v-model="email" type="email" class="input custom-input" required :disabled="usuarioLogado" />
           </div>
+
+          <p v-if="usuarioLogado" style="font-size: 12px; color: #facc15; text-align: center; margin-top: -8px;">
+            🔒 Usando os dados do seu perfil
+          </p>
 
           <button type="submit" class="btn btn-primary full">
             Confirmar agendamento
@@ -107,6 +112,9 @@
 import { computed, onMounted, ref } from 'vue'
 import api from '../services/api'
 import Swal from 'sweetalert2' 
+import { useRouter } from 'vue-router' 
+
+const router = useRouter()
 
 const servicos = ref([])
 const horarios = ref([])
@@ -118,6 +126,8 @@ const horarioSelecionado = ref('')
 const nome = ref('')
 const telefone = ref('')
 const email = ref('')
+
+const usuarioLogado = ref(!!localStorage.getItem('token'))
 
 const servicoSelecionado = computed(() => {
   return servicos.value.find(s => s.id === Number(servicoId.value))
@@ -145,6 +155,20 @@ const carregarServicos = async () => {
       title: 'Ops!',
       text: 'Erro ao carregar a lista de serviços.'
     })
+  }
+}
+
+// NOVA FUNÇÃO: Puxa os dados se estiver logado
+const carregarMeusDados = async () => {
+  if (usuarioLogado.value) {
+    try {
+      const response = await api.get('/usuarios/meus-dados')
+      nome.value = response.data.nome || ''
+      email.value = response.data.email || ''
+      telefone.value = response.data.telefone || ''
+    } catch (error) {
+      console.error("Erro ao puxar dados do perfil", error)
+    }
   }
 }
 
@@ -185,47 +209,72 @@ const selecionarHorario = (horario) => {
 
 const agendar = async () => {
   try {
-    const clienteResponse = await api.post('/clientes', {
-      nome: nome.value,
-      telefone: telefone.value,
-      email: email.value
-    })
-
     const dataHoraInicio = `${data.value}T${horarioSelecionado.value}`
 
-    await api.post('/agendamentos', {
-      clienteId: clienteResponse.data.id,
+    const dadosAgendamento = {
       servicoId: Number(servicoId.value),
-      dataHoraInicio,
-      observacoes: 'Agendamento realizado pelo cliente'
-    })
+      dataHoraInicio: dataHoraInicio,
+      observacoes: 'Agendamento online',
+      nomeCliente: usuarioLogado.value ? null : nome.value,
+      emailCliente: usuarioLogado.value ? null : email.value,
+      telefoneCliente: usuarioLogado.value ? null : telefone.value
+    }
 
-    // Alerta de SUCESSO!
+    await api.post('/agendamentos', dadosAgendamento)
+
     Swal.fire({
       ...alertStyle,
       icon: 'success',
       title: 'Agendado!',
-      text: 'Seu horário foi marcado com sucesso. Te esperamos na barbearia!',
+      text: usuarioLogado.value 
+        ? 'Seu horário foi marcado com sucesso!' 
+        : 'Horário marcado! Criamos uma conta para você e enviamos a senha provisória no WhatsApp.',
     })
 
-    // Limpa o formulário
-    nome.value = ''
-    telefone.value = ''
-    email.value = ''
+    if (!usuarioLogado.value) {
+      nome.value = ''
+      telefone.value = ''
+      email.value = ''
+    }
+    
     horarioSelecionado.value = ''
     horarios.value = []
+    
   } catch (error) {
     console.error(error)
-    Swal.fire({
-      ...alertStyle,
-      icon: 'error',
-      title: 'Erro no Agendamento',
-      text: 'Não foi possível reservar o horário. Tente novamente.'
-    })
+    
+    const msgErro = error.response?.data?.message || 'Não foi possível reservar o horário. Tente novamente.'
+    
+    if (msgErro.includes('cadastro') || msgErro.includes('já possui')) {
+      Swal.fire({
+        ...alertStyle,
+        icon: 'warning',
+        title: 'E-mail já cadastrado!',
+        text: 'Encontramos uma conta com este e-mail. Por favor, faça login para vincular seu novo agendamento.',
+        confirmButtonText: 'Fazer Login',
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        cancelButtonColor: '#ef4444'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          router.push('/login')
+        }
+      })
+    } else {
+      Swal.fire({
+        ...alertStyle,
+        icon: 'error',
+        title: 'Erro no Agendamento',
+        text: msgErro
+      })
+    }
   }
 }
 
-onMounted(carregarServicos)
+onMounted(() => {
+  carregarServicos()
+  carregarMeusDados() 
+})
 </script>
 
 <style scoped>

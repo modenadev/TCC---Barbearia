@@ -3,6 +3,7 @@ package com.example.tccbarbearia.barberia.config;
 import com.example.tccbarbearia.barberia.service.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -42,13 +43,21 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // 1. Rotas 100% Públicas
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/servicos/**").permitAll()
                         .requestMatchers("/agendamentos/disponibilidade").permitAll()
+                        
+                  
+                        .requestMatchers(HttpMethod.POST, "/agendamentos").permitAll()
+                        
+                        // 3. Rotas Protegidas 
                         .requestMatchers("/agendamentos/meus").authenticated()
                         .requestMatchers("/agendamentos/admin/**").hasRole("ADMIN")
                         .requestMatchers("/usuarios/meus-dados").authenticated()
                         .requestMatchers("/usuarios/alterar-senha").authenticated()
+                        
+                        // 4. Qualquer outra coisa bloqueia
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

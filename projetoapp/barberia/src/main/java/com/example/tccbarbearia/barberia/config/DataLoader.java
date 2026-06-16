@@ -19,8 +19,8 @@ public class DataLoader {
                     Servico.builder()
                         .nome("Corte Masculino")
                         .descricao("Corte tradicional com acabamento na navalha")
-                        .preco(new BigDecimal("35.00"))
-                        .duracaoMinutos(40)
+                        .preco(new BigDecimal("40.00"))
+                        .duracaoMinutos(60)
                         .ativo(true)
                         .build()
                 );
@@ -39,7 +39,7 @@ public class DataLoader {
                     Servico.builder()
                         .nome("Corte + Barba")
                         .descricao("Pacote completo com corte e barba")
-                        .preco(new BigDecimal("50.00"))
+                        .preco(new BigDecimal("60.00"))
                         .duracaoMinutos(60)
                         .ativo(true)
                         .build()
@@ -47,8 +47,8 @@ public class DataLoader {
 
                 servicoRepository.save(
                     Servico.builder()
-                        .nome("Pigmentação")
-                        .descricao("Pigmentação capilar para realce do visual")
+                        .nome("Corte e Sombrancelha")
+                        .descricao("Corte de cabelo e modelagem de sobrancelha")
                         .preco(new BigDecimal("45.00"))
                         .duracaoMinutos(50)
                         .ativo(true)
@@ -57,13 +57,53 @@ public class DataLoader {
 
                 servicoRepository.save(
                     Servico.builder()
-                        .nome("Sobrancelha")
-                        .descricao("Acabamento e desenho de sobrancelha")
-                        .preco(new BigDecimal("15.00"))
+                        .nome("Barba")
+                        .descricao("Acabamento e desenho de barba")
+                        .preco(new BigDecimal("25.00"))
                         .duracaoMinutos(15)
                         .ativo(true)
                         .build()
                 );
+
+                servicoRepository.save(
+                    Servico.builder()
+                        .nome("Corte e Luzes")
+                        .descricao("Corte de cabelo e aplicação de luzes")
+                        .preco(new BigDecimal("90.00"))
+                        .duracaoMinutos(40)
+                        .ativo(true)
+                        .build()
+                );
+
+                servicoRepository.save(
+                    Servico.builder()
+                        .nome("Corte e Platinado")
+                        .descricao("Corte de cabelo e aplicação de platinado")
+                        .preco(new BigDecimal("110.00"))
+                        .duracaoMinutos(120)
+                        .ativo(true)
+                        .build()
+                );
+
+                servicoRepository.save(
+                    Servico.builder()
+                        .nome("Sombrancelha")
+                        .descricao("Modelagem e design de sobrancelha")
+                        .preco(new BigDecimal("8.00"))
+                        .duracaoMinutos(50)
+                        .ativo(true)
+                        .build()
+                );
+
+                    servicoRepository.save(
+                        Servico.builder()
+                            .nome("Corte e Alisamento")
+                            .descricao("Corte de cabelo e alisamento")
+                            .preco(new BigDecimal("55.00"))
+                            .duracaoMinutos(40)
+                            .ativo(true)
+                            .build()
+                    );
             }
         };
     }
